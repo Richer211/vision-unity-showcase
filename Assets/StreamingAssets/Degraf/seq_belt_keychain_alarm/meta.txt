@@ -1,0 +1,26 @@
+degraf_alarm_cloud_v1
+source: seq_belt_keychain_kitti+seq_belt_keychain_flow
+flow: Degraf/InterpoNet flow PNG + scene-flow magnitude
+pairs: 46  MOVING=15 IDLE=31
+stamp span seconds: 45.000
+camera: fx=921.328 fy=921.404 cx=647.299 cy=359.416 baseline_m=0.050 size=1280x720
+frame: RealSense aligned color camera; x right, y down, z forward; meters
+ply: binary_little_endian XYZRGB + sf_x sf_y sf_z float32 meters; 27 bytes/vertex packed; camera frame
+scene flow Unity: usx=sf_x  usy=-sf_y  usz=sf_z  (same flip as position)
+status: IDLE|MOVING from motion_alarm (Degraf/InterpoNet flow PNG + scene-flow magnitude)
+depth range m: [0.150, 1.500]
+sample: pixel grid stride=2 (not random), max_points=200000
+color: export gamma=0.55 (gamma<1 brightens for Unity)
+motion tint: blend=0.9 sf_max_m=0.04 + MAIN-box fill; ignore_belt=True
+alarm hold: sticky_frames=1 release_frames=2 (keep MOVING across brief misses)
+sf_mask: motion_alarm foreground (belt removed), |SF|>80mm dropped, |dZ|>max(15mm,0.6*|XY|) dropped, depth-edge sobel>80mm dropped
+sf_sign: ply SF from negated InterpoNet PNG (forward _10→_11); flipped=true; alarm |SF| uses unflipped PNG so IDLE/MOVING unchanged
+src_frame0/src_frame1: KITTI unique-frame index of image_2 *_10 and *_11; *_11 of n == *_10 of n+1
+pair_dt: 1 unique source frame between _10 and _11 (v0_to_kitti chain; typically stride=4 grabs ≈0.13s at 30Hz). playback stamp += 1s per pair
+do not treat camera y as up; Unity converts uy = -y
+sf-check A: cam=(-0.029970,-0.001778,0.000000) unity=(-0.029970,0.001778,0.000000) |SF|=30.0mm
+sf-check B: cam=(-0.037822,-0.003581,0.001003) unity=(-0.037822,0.003581,0.001003) |SF|=38.0mm
+sf-check C: cam=(-0.020990,-0.001770,0.000000) unity=(-0.020990,0.001770,0.000000) |SF|=21.1mm
+check A: u=500 v=520 depth_mm=303 cam=(-0.048442,0.052807,0.302998) unity=(-0.048442,-0.052807,0.302998)
+check B: u=780 v=540 depth_mm=301 cam=(0.043354,0.058993,0.301003) unity=(0.043354,-0.058993,0.301003)
+check C: u=340 v=300 depth_mm=312 cam=(-0.104064,-0.020119,0.312001) unity=(-0.104064,0.020119,0.312001)
